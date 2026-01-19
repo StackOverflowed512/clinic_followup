@@ -1,0 +1,132 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Dashboard - Follow-Up Management{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Follow-Up Dashboard</h1>
+    <div class="d-flex gap-2">
+        <a href="{% url 'csv_upload' %}" class="btn btn-outline-primary">📁 Import CSV</a>
+        <a href="{% url 'create_followup' %}" class="btn btn-primary">+ Create New Follow-Up</a>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">Total</h5>
+                <p class="card-text display-4">{{ total_count }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center border-warning">
+            <div class="card-body">
+                <h5 class="card-title text-warning">Pending</h5>
+                <p class="card-text display-4">{{ pending_count }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center border-success">
+            <div class="card-body">
+                <h5 class="card-title text-success">Done</h5>
+                <p class="card-text display-4">{{ done_count }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label for="status" class="form-label">Status</label>
+                <select name="status" id="status" class="form-select">
+                    <option value="">All</option>
+                    <option value="pending">
+                        Pending</option>
+                    <option value="done">Done
+                    </option>
+                </select>
+                </option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="date_from" class="form-label">Due Date From</label>
+                <input type="date" name="date_from" id="date_from" class="form-control" value="{{ filter_date_from }}">
+            </div>
+            <div class="col-md-3">
+                <label for="date_to" class="form-label">Due Date To</label>
+                <input type="date" name="date_to" id="date_to" class="form-control" value="{{ filter_date_to }}">
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-secondary me-2">Filter</button>
+                <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">Clear</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Follow-ups Table -->
+<div class="card">
+    <div class="card-body">
+        {% if followups %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Patient Name</th>
+                        <th>Phone</th>
+                        <th>Due Date</th>
+                        <th>Status</th>
+                        <th>Language</th>
+                        <th>Public Link</th>
+                        <th>Views</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for followup in followups %}
+                    <tr>
+                        <td>{{ followup.patient_name }}</td>
+                        <td>{{ followup.phone }}</td>
+                        <td>{{ followup.due_date|date:"Y-m-d" }}</td>
+                        <td>
+                            {% if followup.status == 'pending' %}
+                            <span class="badge bg-warning">Pending</span>
+                            {% else %}
+                            <span class="badge bg-success">Done</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ followup.get_language_display }}</td>
+                        <td>
+                            <a href="{{ request.scheme }}://{{ request.get_host }}{{ followup.get_public_url }}"
+                                target="_blank" class="btn btn-sm btn-outline-primary">
+                                View Link
+                            </a>
+                        </td>
+                        <td>{{ followup.view_count }}</td>
+                        <td>
+                            <a href="{% url 'edit_followup' followup.pk %}" class="btn btn-sm btn-secondary">Edit</a>
+                            {% if followup.status == 'pending' %}
+                            <form method="post" action="{% url 'mark_done' followup.pk %}" style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-success">Mark Done</button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted text-center py-4">No follow-ups found. Create your first one!</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
